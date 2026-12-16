@@ -1,4 +1,4 @@
-"""Internal detached background worker launched by `slactive start`."""
+"""Internal detached background worker launched by `slactive start` or the UI."""
 
 from __future__ import annotations
 
@@ -7,7 +7,6 @@ import fcntl
 import logging
 import os
 import signal
-from pathlib import Path
 
 from slactive.infrastructure.process import service_path
 from slactive.runtime import run_tracker
@@ -15,7 +14,6 @@ from slactive.runtime import run_tracker
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--config", required=True)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
@@ -48,7 +46,6 @@ def main() -> None:
 
         try:
             run_tracker(
-                config_path=Path(args.config),
                 dry_run=args.dry_run,
                 ready=lambda: print("READY", flush=True),
                 on_service_created=stop_holder.append,

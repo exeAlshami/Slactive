@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import time
-from pathlib import Path
-from typing import Optional
 
 import typer
 
@@ -47,23 +45,20 @@ def test_idle(
 
 
 def test_slack(
-    config: Optional[Path] = typer.Option(
-        None, "-c", "--config", help="Path to config.yaml or config.json."
-    ),
     rate: float = typer.Option(
         75.0,
         "--rate",
         min=0.0,
         max=100.0,
-        help="Simulated activity percentage to match against your rules.",
+        help="Simulated activity percentage to match against your UI rules.",
     ),
     apply: bool = typer.Option(
         False, "--apply", help="Actually update your Slack status with the matched rule."
     ),
 ) -> None:
-    """Verify Slack authentication and preview (or apply) a rule match."""
+    """Verify saved Slack token and preview (or apply) a rule match."""
     try:
-        cfg, client = create_slack_client(config)
+        cfg, client = create_slack_client()
         auth = client.test_auth()
     except (ConfigError, StatusUpdateError, OSError, ValueError) as exc:
         typer.echo(str(exc), err=True)

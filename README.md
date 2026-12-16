@@ -1,18 +1,18 @@
 # Slactive
 
-A lightweight, privacy-safe Python background service that tracks your mouse & keyboard activity using **Hubstaff's per-second calculation method** and automatically updates your **Slack status icon** (and optional status text) based on configurable activity percentage tiers.
+A lightweight, privacy-safe desktop app and background service that tracks your mouse & keyboard activity using **Hubstaff's per-second calculation method** and automatically updates your **Slack status icon** (and optional status text) based on activity percentage rules configured directly in the UI.
 
 ## Architecture
 
-Follows a clean hexagonal architecture (`src/` layout):
+Follows the same clean hexagonal architecture (`src/` layout) and neo-brutalist desktop UI theme as [Niggler](https://github.com/notAlshami/Niggler):
 
 - `src/slactive/config.py` — Pure domain configuration dataclasses, validation, and rule matching (zero IO/framework imports).
 - `src/slactive/core/` — Pure application core (`ports.py`, `tracker.py`, `service.py`, `lifecycle.py`).
-- `src/slactive/infrastructure/` — Platform & IO adapters (`idle.py`, `slack.py`, `configuration.py`, `process.py`, `worker.py`).
+- `src/slactive/infrastructure/` — Platform & IO adapters (`idle.py`, `slack.py`, `configuration.py`, `process.py`, `worker.py`, `launcher.py`).
+- `src/slactive/desktop/` — Neo-brutalist Tkinter desktop UI (`settings.py`, `controller.py`, `rules_page.py`, `tracking_page.py`, `slack_page.py`, `tabs.py`, `theme.py`, `widgets.py`, `about.py`).
 - `src/slactive/runtime.py` — Composition root wiring `core` services to `infrastructure` adapters.
-- `src/slactive/desktop/` — Neo-brutalist Tkinter settings UI (`settings.py`, `controller.py`, `rules_page.py`, `tracking_page.py`, `slack_page.py`, `tabs.py`, `theme.py`, `widgets.py`, `about.py`).
-- `src/slactive/commands/` & `src/slactive/cli.py` — Typer + Rich CLI commands (`slactive` / `slactive ui` opens the desktop window).
-- `tests/test_architecture.py` — AST boundary guards enforcing the dependency rules.
+- `src/slactive/commands/` & `src/slactive/cli.py` — Typer + Rich CLI commands.
+- `tests/test_architecture.py` — AST boundary guards enforcing layer isolation.
 
 ## How Activity Is Calculated (Hubstaff Style)
 
@@ -30,7 +30,7 @@ Follows a clean hexagonal architecture (`src/` layout):
 
 ## 1. Setup
 
-Requires Python 3.10+. Using [`uv`](https://docs.astral.sh/uv/):
+Requires Python 3.10+ and `python3-tk` (for the desktop UI). Using [`uv`](https://docs.astral.sh/uv/):
 
 ```bash
 uv venv
@@ -38,95 +38,46 @@ source .venv/bin/activate
 uv pip install -e ".[dev]"
 ```
 
-You can also run from a source checkout via `python main.py` or `scripts/slactive.py`.
-
 ---
 
-## 2. Get a Slack User OAuth Token (`xoxp-`)
+## 2. Configure Everything in the UI
 
-Slack requires a **User Token (`xoxp-...`)** with the **`users.profile:write`** scope to update your personal status (Bot tokens `xoxb-` cannot update user profiles).
-
-1. Go to [api.slack.com/apps](https://api.slack.com/apps) and click **Create New App** → **From scratch**.
-2. Name it (e.g., `Slactive`) and pick your workspace.
-3. Open **OAuth & Permissions** in the left sidebar.
-4. Under **Scopes → User Token Scopes**, add **`users.profile:write`**.
-5. Click **Install to Workspace**, approve, and copy the **User OAuth Token** (`xoxp-...`).
-6. Save it in `.env`:
+Launch the desktop settings window:
 
 ```bash
-cp .env.example .env
-# Edit .env and set SLACK_USER_TOKEN=xoxp-...
+slactive          # or: slactive ui  /  python main.py
 ```
+
+1. **RULES tab:** Add, edit, or remove percentage tiers (`Min %`, Slack `Emoji` like `:fire:`, and optional `Status` text supporting `{rate}` and `{rate_exact}`).
+2. **TRACKING tab:** Set your timeframe window in minutes (default `30`), choose `fixed` (Hubstaff blocks) or `rolling`, and configure sampling interval.
+3. **SLACK tab:** Paste your Slack **User OAuth Token** (`xoxp-...`) with the **`users.profile:write`** scope, set optional auto-clear expiration, and click **TEST CONNECTION**.
+4. Click **START** to save your settings and launch Slactive in the background, **SAVE** to hot-reload a running worker without restarting, **STOP** to stop it, or **COPY COMMAND** to add it to Startup Applications.
+
+> **Getting a Slack User OAuth Token (`xoxp-`):**
+> 1. Open [api.slack.com/apps](https://api.slack.com/apps) → **Create New App** → **From scratch**.
+> 2. Go to **OAuth & Permissions** → **User Token Scopes** → add **`users.profile:write`**.
+> 3. Click **Install to Workspace** and copy the **User OAuth Token** (`xoxp-...`).
 
 ---
 
-## 3. Configure Percentage Tiers & Icons
-
-Edit [`config.yaml`](config.yaml) (JSON is also supported). When no `--config` flag is given, Slactive checks `./config.yaml` (or `./config.json`) first, then `~/.config/slactive/config.yaml`. **Changes are automatically reloaded while Slactive is running.**
-
-```yaml
-slack:
-  token: ""                       # Leave blank to use SLACK_USER_TOKEN from env / .env
-  status_expiration_minutes: auto # Auto-clears Slack status if PC shuts down (0 = never)
-
-tracking:
-  window_minutes: 30              # Activity calculation time frame (minutes)
-  mode: fixed                     # "fixed" (Hubstaff blocks) or "rolling"
-  update_interval_minutes: 5      # Only used when mode is "rolling"
-  sample_interval_seconds: 1.0
-  config_reload_seconds: 5.0
-
-rules:
-  - min_percent: 70
-    emoji: ":fire:"
-    status: "Deep work ({rate}%)"
-
-  - min_percent: 40
-    emoji: ":computer:"
-    status: "Active ({rate}%)"
-
-  - min_percent: 15
-    emoji: ":coffee:"
-    status: "Light activity ({rate}%)"
-
-  - min_percent: 0
-    emoji: ":zzz:"
-    status: ""                    # Optional: omit or leave "" for icon-only
-```
-
----
-
-## 4. Usage
+## 3. CLI Commands
 
 ```bash
-# Inspect and validate configuration & percentage rule table
-slactive config show
-slactive config validate
-slactive config path
-
-# Test live mouse/keyboard idle tracking
-slactive test-idle --seconds 10
-
-# Test Slack authentication and preview (or --apply) a matched rule
-slactive test-slack --rate 75
-slactive test-slack --rate 75 --apply
-
-# Start / inspect / stop the detached background service (like Niggler)
-slactive start
-slactive status
-slactive stop
-
-# Or run in the foreground (supports --dry-run and --verbose)
-slactive run --dry-run
-
-# Optional: autostart on Linux login via systemd --user
-slactive install-service
-systemctl --user enable --now slactive.service
+slactive                  # Open the desktop configuration UI
+slactive ui               # Open the desktop configuration UI
+slactive start            # Start the background worker using saved UI settings
+slactive status           # Check background worker status & log path
+slactive stop             # Stop the background worker
+slactive config show      # Print saved UI settings & rules in Rich tables
+slactive config reset     # Reset saved UI settings to defaults
+slactive test-idle        # Live test mouse/keyboard idle detection
+slactive test-slack       # Verify Slack token & preview rule match (--apply to push)
+slactive install-service  # Install Linux systemd --user autostart service
 ```
 
 ---
 
-## 5. Development & Checks
+## 4. Development & Checks
 
 ```bash
 pytest -v

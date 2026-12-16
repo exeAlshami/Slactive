@@ -16,12 +16,11 @@ class SettingsController:
         *,
         load: Callable[[], AppConfig],
         save: Callable[[AppConfig], Path],
-        start: Callable[[Path], str],
+        start: Callable[[], str],
         stop: Callable[[], str],
         status: Callable[[], str],
         test_auth: Callable[[str], dict[str, Any]],
         launcher: Callable[[], list[str]],
-        config_path: Callable[[], Path],
     ) -> None:
         self._load = load
         self._save = save
@@ -30,7 +29,6 @@ class SettingsController:
         self._status = status
         self._test_auth = test_auth
         self._launcher = launcher
-        self._config_path = config_path
 
     def load(self) -> tuple[AppConfig, str]:
         try:
@@ -93,12 +91,12 @@ class SettingsController:
             raise ValueError(str(exc)) from exc
 
     def save(self, config: AppConfig) -> str:
-        saved_path = self._save(config)
-        return f"Settings saved to {saved_path.name}. Running workers auto-reload."
+        self._save(config)
+        return "Settings saved. Running workers auto-reload."
 
     def start(self, config: AppConfig) -> str:
-        saved_path = self._save(config)
-        return f"Settings saved. {self._start(saved_path)}"
+        self._save(config)
+        return f"Settings saved. {self._start()}"
 
     def stop(self) -> str:
         return self._stop()
@@ -113,11 +111,8 @@ class SettingsController:
         return f"Slack OK — {user} @ {team}."
 
     def command(self, config: AppConfig) -> str:
-        saved_path = self._save(config)
-        return shlex.join([*self._launcher(), "start", "--config", str(saved_path)])
-
-    def config_path(self) -> Path:
-        return self._config_path()
+        self._save(config)
+        return shlex.join([*self._launcher(), "start"])
 
 
 def _parse_float(raw: Any, label: str) -> float:

@@ -63,11 +63,11 @@ def stop_service(pid: int) -> None:
     raise RuntimeError("Cannot stop the running Slactive service.")
 
 
-def start_worker(config_path: Path, dry_run: bool = False) -> int:
+def start_worker(dry_run: bool = False) -> int:
     path = service_path()
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     log_file = log_path()
-    args = [sys.executable, "-m", "slactive.infrastructure.worker", "--config", str(config_path)]
+    args = [sys.executable, "-m", "slactive.infrastructure.worker"]
     if dry_run:
         args.append("--dry-run")
 

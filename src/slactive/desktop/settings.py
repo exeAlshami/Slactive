@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import tkinter as tk
 from collections.abc import Callable
-from pathlib import Path
 
 from slactive.desktop.about import show_about
 from slactive.desktop.controller import SettingsController
@@ -18,16 +17,8 @@ from slactive.runtime import create_settings_controller
 
 
 class ConfigWindow:
-    def __init__(
-        self,
-        controller: SettingsController | None = None,
-        config_path: Path | None = None,
-    ) -> None:
-        self.controller = (
-            controller
-            if controller is not None
-            else create_settings_controller(config_path=config_path)
-        )
+    def __init__(self, controller: SettingsController | None = None) -> None:
+        self.controller = controller if controller is not None else create_settings_controller()
         self.root = tk.Tk(className="Slactive")
         self.root.tk.call("tk", "appname", "Slactive")
         self.root.title("Slactive")
@@ -119,7 +110,7 @@ class ConfigWindow:
         self.root.protocol("WM_DELETE_WINDOW", self.close)
 
     def show_info(self) -> None:
-        show_about(self.root, config_path=self.controller.config_path())
+        show_about(self.root)
 
     def read_config(self):
         return self.controller.read_config(

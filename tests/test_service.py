@@ -48,13 +48,13 @@ class FakeProcessController:
     def __init__(self, pid: int | None = None) -> None:
         self._pid = pid
         self.stopped: list[int] = []
-        self.started: list[tuple[Path, bool]] = []
+        self.started: list[bool] = []
 
     def running_pid(self) -> int | None:
         return self._pid
 
-    def start_worker(self, config_path: Path, dry_run: bool = False) -> int:
-        self.started.append((config_path, dry_run))
+    def start_worker(self, dry_run: bool = False) -> int:
+        self.started.append(dry_run)
         self._pid = 4242
         return self._pid
 
@@ -133,13 +133,13 @@ def test_background_service_lifecycle() -> None:
     assert "stopped" in bg.status().lower()
     assert "already stopped" in bg.stop().lower()
 
-    msg = bg.start(Path("/tmp/config.yaml"), dry_run=True)
+    msg = bg.start(dry_run=True)
     assert "4242" in msg
     assert "[dry-run]" in msg
     assert "running" in bg.status().lower()
 
     # Starting again replaces previous worker
-    bg.start(Path("/tmp/config.yaml"))
+    bg.start()
     assert procs.stopped == [4242]
 
     stop_msg = bg.stop()

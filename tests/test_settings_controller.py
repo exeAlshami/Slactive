@@ -12,15 +12,15 @@ from slactive.desktop.controller import SettingsController
 
 def _make_controller(tmp_path: Path):
     saved: list[AppConfig] = []
-    started: list[Path] = []
-    cfg_path = tmp_path / "config.yaml"
+    started: list[bool] = []
+    store = tmp_path / "settings.json"
 
     def save(cfg: AppConfig) -> Path:
         saved.append(cfg)
-        return cfg_path
+        return store
 
-    def start(path: Path) -> str:
-        started.append(path)
+    def start() -> str:
+        started.append(True)
         return "Slactive started in the background (PID 777)."
 
     controller = SettingsController(
@@ -35,13 +35,12 @@ def _make_controller(tmp_path: Path):
         status=lambda: "Slactive is stopped.",
         test_auth=lambda token: {"ok": True, "team": "Acme", "user": "alshami"},
         launcher=lambda: ["slactive"],
-        config_path=lambda: cfg_path,
     )
-    return controller, saved, started, cfg_path
+    return controller, saved, started
 
 
 def test_controller_load_read_save_start_stop(tmp_path: Path) -> None:
-    controller, saved, started, cfg_path = _make_controller(tmp_path)
+    controller, saved, started = _make_controller(tmp_path)
 
     cfg, msg = controller.load()
     assert cfg.tracking.window_minutes == 20.0
@@ -70,11 +69,11 @@ def test_controller_load_read_save_start_stop(tmp_path: Path) -> None:
 
     start_msg = controller.start(parsed)
     assert "PID 777" in start_msg
-    assert started == [cfg_path]
+    assert started == [True]
 
     assert controller.stop() == "Slactive stopped."
     assert "alshami @ Acme" in controller.test_slack("xoxp-new")
-    assert f"--config {cfg_path}" in controller.command(parsed)
+    assert controller.command(parsed) == "slactive start"
 
 
 def test_controller_validation_errors(tmp_path: Path) -> None:

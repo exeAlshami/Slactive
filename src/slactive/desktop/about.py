@@ -7,11 +7,11 @@ import webbrowser
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
-from slactive.desktop.theme import CREAM, FONT, INK, MONO, MUTED, PURPLE
+from slactive.desktop.theme import CREAM, FONT, INK, MONO, PURPLE
 from slactive.desktop.widgets import make_card
 
 
-def show_about(parent: tk.Misc, config_path: Path | None = None) -> None:
+def show_about(parent: tk.Misc) -> None:
     try:
         current_version = version("slactive")
     except PackageNotFoundError:
@@ -41,19 +41,6 @@ def show_about(parent: tk.Misc, config_path: Path | None = None) -> None:
     tk.Label(card, text=current_version, bg="white", fg=ink, font=(MONO, 11, "bold")).pack(
         anchor="w", pady=(5, 0)
     )
-    if config_path is not None:
-        tk.Label(card, text="CONFIG FILE", bg="white", fg=ink, font=(FONT, 8, "bold")).pack(
-            anchor="w", pady=(10, 0)
-        )
-        tk.Label(
-            card,
-            text=str(config_path),
-            bg="white",
-            fg=MUTED,
-            font=(MONO, 8),
-            wraplength=340,
-            justify="left",
-        ).pack(anchor="w", pady=(4, 0))
 
     actions = tk.Frame(panel, bg=cream)
     actions.pack(fill="x")

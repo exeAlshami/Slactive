@@ -34,7 +34,7 @@ def callback(
 ) -> None:
     """Open settings UI, or use start/stop/run to control the activity tracker."""
     if ctx.invoked_subcommand is None:
-        gui(config=None)
+        gui()
 
 
 app.command("ui")(gui)
