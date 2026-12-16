@@ -1,0 +1,11 @@
+"""Shared colors and fonts for the desktop UI (matching Niggler's neo-brutalist style)."""
+
+CREAM = "#fff8e7"
+INK = "#171717"
+PURPLE = "#c6b5ff"
+YELLOW = "#ffe16b"
+GREEN = "#d7f95b"
+CORAL = "#ff9d85"
+MUTED = "#555555"
+FONT = "DejaVu Sans"
+MONO = "DejaVu Sans Mono"

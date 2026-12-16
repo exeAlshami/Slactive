@@ -1,0 +1,59 @@
+# Slactive configuration file
+# Changes to this file are automatically reloaded while Slactive is running.
+
+slack:
+  # Recommended: leave this empty and set SLACK_USER_TOKEN in your environment or .env file.
+  # Must be a Slack User OAuth Token (starts with "xoxp-") with scope: users.profile:write
+  token: ""
+
+  # Automatically clear the Slack status after N minutes if Slactive stops running
+  # (e.g. when you lock or shut down your computer).
+  # Set to 0 to never auto-expire, or "auto" for 2x window_minutes.
+  status_expiration_minutes: auto
+
+tracking:
+  # Time frame (in minutes) used to calculate your activity percentage.
+  # Example: 30 means activity is measured over 30-minute windows (Hubstaff uses 10).
+  window_minutes: 30
+
+  # Calculation mode:
+  # - "fixed"   (Hubstaff-style): accumulates active seconds for each window_minutes block
+  #             and updates Slack at the end of every block.
+  # - "rolling": continuously tracks a sliding window of the last window_minutes and
+  #             updates Slack every update_interval_minutes.
+  mode: fixed
+
+  # Only used when mode is "rolling" (ignored in "fixed" mode).
+  update_interval_minutes: 5
+
+  # How often to check mouse/keyboard idle state (seconds).
+  # 1.0 matches Hubstaff's per-second active/inactive calculation.
+  sample_interval_seconds: 1.0
+
+  # How often (seconds) to check if this config file was modified and reload it.
+  config_reload_seconds: 5.0
+
+# Percentage tiers -> Slack emoji & optional status text.
+#
+# Rules are matched from highest min_percent to lowest.
+# - min_percent: minimum activity % (0-100, inclusive) to trigger this rule.
+# - max_percent: (optional) upper bound % (inclusive). Omit for gap-free ranges.
+# - emoji: Slack emoji shortcode (e.g. ":fire:" or "fire"). Use "" to clear the icon.
+# - status: (optional) custom status text (max 100 chars). Omit or use "" for icon-only.
+#           Supports placeholders: {rate} (rounded int, e.g. 74) and {rate_exact} (e.g. 74.2).
+rules:
+  - min_percent: 70
+    emoji: ":fire:"
+    status: "Deep work ({rate}%)"
+
+  - min_percent: 40
+    emoji: ":computer:"
+    status: "Active ({rate}%)"
+
+  - min_percent: 15
+    emoji: ":coffee:"
+    status: "Light activity ({rate}%)"
+
+  - min_percent: 0
+    emoji: ":zzz:"
+    status: "" # Icon only (status text is optional)
